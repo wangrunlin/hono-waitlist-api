@@ -1,0 +1,18 @@
+name = "hono-waitlist-api"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+
+# 环境变量（部署时需要配置）
+[vars]
+# FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/YOUR_WEBHOOK_TOKEN"
+
+# 开发环境配置
+[env.dev]
+name = "hono-waitlist-api-dev"
+
+# 生产环境配置
+[env.production]
+name = "hono-waitlist-api"
+routes = [
+  { pattern = "api.alin.run/*", zone_name = "alin.run" }
+]
