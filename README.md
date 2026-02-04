@@ -112,7 +112,7 @@ npm run deploy:prod
 
 ### HTML/JavaScript
 
-查看 [examples/simple.html](./examples/simple.html) 获取完整示例。
+查看 [examples/index.html](./examples/index.html) 获取完整示例，或访问 [在线 Demo](https://waitlist-example.alin.run)。
 
 ```html
 <form id="waitlist-form">
