@@ -33,4 +33,7 @@ export interface FeishuWebhookPayload {
 
 export interface Env {
   FEISHU_WEBHOOK_URL: string
+  DB: D1Database
+  MILESTONE_ENABLED?: string
+  MILESTONES?: string
 }

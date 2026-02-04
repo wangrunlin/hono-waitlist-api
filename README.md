@@ -1,61 +1,63 @@
 # Hono Waitlist API
 
-> 通用 Waitlist 收集 API，自动通知到飞书
+> 轻量级 Waitlist 收集 API，一键部署到 Cloudflare Workers
 
-## 功能
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/wangrunlin/hono-waitlist-api)
 
-- ✅ 接收 Waitlist 提交（email + product + source + message）
-- ✅ 邮箱格式验证
-- ✅ 飞书卡片通知
-- ✅ CORS 支持（允许任意域名调用）
-- ✅ 健康检查端点
+## ✨ Features
 
-## 技术栈
+- 🚀 一键部署到 Cloudflare Workers
+- 📧 邮箱格式验证
+- 🔔 飞书卡片通知
+- 🎉 里程碑通知（可配置）
+- 💾 D1 数据库存储
+- 🌐 CORS 支持
+- 🔒 防重复提交
+- ⚡ 零成本运行（Cloudflare 免费额度）
 
-- **框架**: Hono
-- **运行时**: Cloudflare Workers
-- **语言**: TypeScript
+## 🚀 Quick Start
 
-## 快速开始
+### 1. 部署到 Cloudflare Workers
 
-### 1. 安装依赖
+点击上方 "Deploy to Cloudflare Workers" 按钮，或手动部署：
 
 ```bash
+# 克隆仓库
+git clone https://github.com/wangrunlin/hono-waitlist-api.git
+cd hono-waitlist-api
+
+# 安装依赖
 npm install
+
+# 创建 D1 数据库
+wrangler d1 create hono-waitlist
+
+# 复制返回的 database_id，更新 wrangler.toml 中的 database_id
+
+# 初始化数据库表
+wrangler d1 execute hono-waitlist --file=./schema.sql
+
+# 部署到生产环境
+npm run deploy:prod
 ```
 
 ### 2. 配置环境变量
 
-编辑 `wrangler.toml`，添加飞书 Webhook URL：
+在 Cloudflare Dashboard 中配置以下环境变量：
 
-```toml
-[vars]
-FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/YOUR_WEBHOOK_TOKEN"
-```
+| 变量名 | 必填 | 说明 | 示例 |
+|--------|------|------|------|
+| `FEISHU_WEBHOOK_URL` | ✅ | 飞书机器人 Webhook 地址 | `https://open.feishu.cn/open-apis/bot/v2/hook/...` |
+| `MILESTONE_ENABLED` | ❌ | 是否启用里程碑通知 | `true` / `false` |
+| `MILESTONES` | ❌ | 里程碑数字（逗号分隔） | `100,500,1000` |
 
-### 3. 本地开发
+### 3. 绑定域名
 
-```bash
-npm run dev
-```
+在 Cloudflare Dashboard 中将 Worker 绑定到你的域名（如 `waitlist.yourdomain.com`）
 
-访问 http://localhost:8787
+## 📖 API Documentation
 
-### 4. 部署
-
-**开发环境**:
-```bash
-npm run deploy
-```
-
-**生产环境** (部署到 api.alin.run):
-```bash
-npm run deploy:prod
-```
-
-## API 文档
-
-### POST /waitlist
+### POST `/`
 
 提交 Waitlist 请求
 
@@ -63,9 +65,9 @@ npm run deploy:prod
 ```json
 {
   "email": "user@example.com",
-  "product": "openclaw-watch",
+  "product": "your-product-name",
   "source": "twitter",
-  "message": "期待这个功能！"
+  "message": "Looking forward to this!"
 }
 ```
 
@@ -90,7 +92,7 @@ npm run deploy:prod
 }
 ```
 
-### GET /
+### GET `/`
 
 健康检查
 
@@ -101,61 +103,125 @@ npm run deploy:prod
   "version": "1.0.0",
   "status": "ok",
   "endpoints": {
-    "waitlist": "POST /waitlist"
+    "waitlist": "POST /"
   }
 }
 ```
 
-## 使用示例
+## 🎨 使用示例
 
-### JavaScript/TypeScript
+### HTML/JavaScript
 
-```javascript
-const response = await fetch('https://api.alin.run/waitlist', {
-  method: 'POST',
-  headers: {
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    email: 'user@example.com',
-    product: 'openclaw-watch',
-    source: 'landing-page'
+查看 [examples/simple.html](./examples/simple.html) 获取完整示例。
+
+```html
+<form id="waitlist-form">
+  <input type="email" name="email" placeholder="your@email.com" required>
+  <button type="submit">Join Waitlist</button>
+</form>
+
+<script>
+const form = document.getElementById('waitlist-form')
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault()
+  
+  const response = await fetch('https://waitlist.yourdomain.com/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: e.target.email.value,
+      product: 'your-product-name',
+      source: 'landing-page'
+    })
   })
+  
+  const result = await response.json()
+  if (result.success) {
+    alert('Success! You\'ve been added to the waitlist.')
+  }
 })
-
-const data = await response.json()
-if (data.success) {
-  console.log('已加入 Waitlist！')
-}
+</script>
 ```
 
 ### cURL
 
 ```bash
-curl -X POST https://api.alin.run/waitlist \
+curl -X POST https://waitlist.yourdomain.com/ \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
-    "product": "openclaw-watch",
+    "product": "your-product-name",
     "source": "twitter"
   }'
 ```
 
-## 飞书通知格式
+## 🎉 里程碑通知
 
-提交成功后，飞书会收到卡片消息：
+当启用里程碑功能时，达到指定用户数会自动发送特殊通知到飞书：
 
 ```
-🔔 新用户催更！
+🎉 里程碑达成！
 
-产品: openclaw-watch
-邮箱: user@example.com
-来源: twitter
-留言: 期待这个功能！
-时间: 2026-02-04 00:30:00
+产品: your-product-name
+已达到: 100 位用户
+时间: 2026-02-04 16:00:00
+
+可以开始启动项目了！🚀
 ```
 
-## 项目结构
+**配置方式**：
+```toml
+# wrangler.toml
+[vars]
+MILESTONE_ENABLED = "true"
+MILESTONES = "100,500,1000"
+```
+
+每个里程碑只会通知一次。
+
+## 🗄️ 数据库结构
+
+### waitlist 表
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | INTEGER | 主键 |
+| email | TEXT | 用户邮箱 |
+| product | TEXT | 产品标识 |
+| source | TEXT | 来源渠道 |
+| message | TEXT | 用户留言 |
+| created_at | DATETIME | 创建时间 |
+
+**唯一约束**: `(email, product)` - 防止重复提交
+
+### milestones 表
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | INTEGER | 主键 |
+| product | TEXT | 产品标识 |
+| milestone | INTEGER | 里程碑数字 |
+| reached_at | DATETIME | 达成时间 |
+
+**唯一约束**: `(product, milestone)` - 每个里程碑只记录一次
+
+## 🛠️ 本地开发
+
+```bash
+# 安装依赖
+npm install
+
+# 本地开发（需要先创建 D1 数据库）
+npm run dev
+
+# 测试
+curl -X POST http://localhost:8787/ \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","product":"test"}'
+```
+
+## 📁 项目结构
 
 ```
 hono-waitlist-api/
@@ -167,19 +233,30 @@ hono-waitlist-api/
 │   └── services/
 │       ├── feishu.ts         # 飞书通知服务
 │       └── validator.ts      # 邮箱验证服务
+├── examples/
+│   └── simple.html           # HTML 示例
+├── schema.sql                # 数据库表结构
 ├── wrangler.toml             # Cloudflare Workers 配置
 ├── tsconfig.json             # TypeScript 配置
 └── package.json
 ```
 
-## 未来扩展
+## 🔮 未来计划
 
-- [ ] 速率限制（Cloudflare KV）
-- [ ] D1 数据库存储
-- [ ] 统计 Dashboard
-- [ ] 邮件确认（双重确认）
-- [ ] 导出功能
+- [ ] 多通知渠道（Slack、Discord、Webhook）
+- [ ] 导出功能（CSV / JSON）
+- [ ] 统计 API（查看各产品用户数）
+- [ ] 邮件通知（Resend / SendGrid）
+- [ ] 自定义字段支持
+
+## 📄 License
+
+MIT
+
+## 🙏 Credits
+
+Built with [Hono](https://hono.dev/) and [Cloudflare Workers](https://workers.cloudflare.com/)
 
 ---
 
-*创建于: 2026-02-04*
+Made with ❤️ by [Leo Wang](https://github.com/wangrunlin)

@@ -3,7 +3,7 @@
 import { Hono } from 'hono'
 import type { Env, WaitlistRequest, WaitlistResponse } from '../types'
 import { validateEmail, validateProduct } from '../services/validator'
-import { sendFeishuNotification } from '../services/feishu'
+import { sendFeishuNotification, sendMilestoneNotification } from '../services/feishu'
 
 const waitlist = new Hono<{ Bindings: Env }>()
 
@@ -46,13 +46,75 @@ waitlist.post('/', async (c) => {
       }, 500)
     }
 
+    const email = body.email.trim()
+    const product = body.product.trim()
+    const source = body.source?.trim()
+    const message = body.message?.trim()
+
+    // 存储到数据库
+    try {
+      await c.env.DB.prepare(
+        'INSERT INTO waitlist (email, product, source, message) VALUES (?, ?, ?, ?)'
+      )
+        .bind(email, product, source, message)
+        .run()
+    } catch (error: any) {
+      // 检查是否是重复提交
+      if (error.message?.includes('UNIQUE constraint failed')) {
+        return c.json<WaitlistResponse>({
+          success: false,
+          error: '该邮箱已经提交过此产品的 Waitlist'
+        }, 400)
+      }
+      throw error
+    }
+
     // 发送飞书通知
     await sendFeishuNotification(webhookUrl, {
-      email: body.email.trim(),
-      product: body.product.trim(),
-      source: body.source?.trim(),
-      message: body.message?.trim()
+      email,
+      product,
+      source,
+      message
     })
+
+    // 检查里程碑
+    const milestoneEnabled = c.env.MILESTONE_ENABLED === 'true'
+    if (milestoneEnabled && c.env.MILESTONES) {
+      const milestones = c.env.MILESTONES.split(',').map(m => parseInt(m.trim())).filter(m => !isNaN(m))
+      
+      // 查询当前产品的用户总数
+      const countResult = await c.env.DB.prepare(
+        'SELECT COUNT(*) as count FROM waitlist WHERE product = ?'
+      )
+        .bind(product)
+        .first<{ count: number }>()
+
+      const currentCount = countResult?.count || 0
+
+      // 检查是否达到里程碑
+      for (const milestone of milestones) {
+        if (currentCount >= milestone) {
+          // 检查是否已经通知过
+          const existingMilestone = await c.env.DB.prepare(
+            'SELECT id FROM milestones WHERE product = ? AND milestone = ?'
+          )
+            .bind(product, milestone)
+            .first()
+
+          if (!existingMilestone) {
+            // 记录里程碑
+            await c.env.DB.prepare(
+              'INSERT INTO milestones (product, milestone) VALUES (?, ?)'
+            )
+              .bind(product, milestone)
+              .run()
+
+            // 发送里程碑通知
+            await sendMilestoneNotification(webhookUrl, product, milestone)
+          }
+        }
+      }
+    }
 
     // 返回成功响应
     return c.json<WaitlistResponse>({

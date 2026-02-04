@@ -2,9 +2,17 @@ name = "hono-waitlist-api"
 main = "src/index.ts"
 compatibility_date = "2024-01-01"
 
+# D1 数据库绑定
+[[d1_databases]]
+binding = "DB"
+database_name = "hono-waitlist"
+database_id = "YOUR_DATABASE_ID"  # 部署时需要替换
+
 # 环境变量（部署时需要配置）
 [vars]
 # FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/YOUR_WEBHOOK_TOKEN"
+# MILESTONE_ENABLED = "true"
+# MILESTONES = "100,500,1000"
 
 # 开发环境配置
 [env.dev]
@@ -14,5 +22,5 @@ name = "hono-waitlist-api-dev"
 [env.production]
 name = "hono-waitlist-api"
 routes = [
-  { pattern = "api.alin.run/*", zone_name = "alin.run" }
+  { pattern = "waitlist.alin.run/*", zone_name = "alin.run" }
 ]
