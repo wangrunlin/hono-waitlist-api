@@ -22,7 +22,11 @@ app.get('/', (c) => {
     version: '1.0.0',
     status: 'ok',
     endpoints: {
-      waitlist: 'POST /waitlist'
+      waitlist: 'POST /'
+    },
+    links: {
+      example: 'https://waitlist-example.alin.run',
+      github: 'https://github.com/wangrunlin/hono-waitlist-api'
     }
   })
 })
